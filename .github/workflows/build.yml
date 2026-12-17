@@ -1,0 +1,45 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: resolume/ffgl
+          path: ffgl
+      - name: Install GLEW (static)
+        run: vcpkg install glew:x64-windows-static
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DFFGL_SDK_DIR="${{ github.workspace }}/ffgl"
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static
+      - name: Build
+        run: cmake --build build --config Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FractalEngine-windows
+          path: build/Release/FractalEngine.dll
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: resolume/ffgl
+          path: ffgl
+      - name: Configure (universal build, Intel and Apple silicon)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFFGL_SDK_DIR="$GITHUB_WORKSPACE/ffgl"
+      - name: Build
+        run: cmake --build build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FractalEngine-macos
+          path: build/FractalEngine.bundle
